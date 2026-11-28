@@ -1,0 +1,38 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Linux / gcc
+    runs-on: ubuntu-latest
+    env:
+      CC: gcc
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y --no-install-recommends \
+            autoconf automake pkg-config \
+            libjack-jackd2-dev
+
+      - name: Configure
+        run: ./autogen.sh
+
+      - name: Build
+        run: make
+
+      - name: Make and check distribution tarball
+        run: make distcheck
+
+      - name: Upload distribution tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: jackmeter-dist
+          path: jackmeter-*.tar.gz
+          if-no-files-found: error

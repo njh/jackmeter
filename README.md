@@ -2,6 +2,8 @@ Jack Meter
 ==========
 Nicholas J. Humfrey <njh@aelius.com>
 
+[![Build](https://github.com/njh/jackmeter/actions/workflows/build.yml/badge.svg)](https://github.com/njh/jackmeter/actions/workflows/build.yml)
+
 For the latest version of Jack Meter, please see:
 <http://www.aelius.com/njh/jackmeter/>
 
