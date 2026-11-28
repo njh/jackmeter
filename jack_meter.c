@@ -200,14 +200,18 @@ void display_scale( int width )
 		int pos = iec_scale( marks[i], width )-1;
 		int spos, slen;
 		
+		// The lowest marks round down to before the start of a narrow meter
+		if (pos<0) pos=0;
+		
 		// Create string of the db value
 		snprintf(mark, 4, "%d", marks[i]);
 		
 		// Position the label string
 		slen = strlen(mark);
+		if (slen>width) slen=width;
 		spos = pos-(slen/2);
 		if (spos<0) spos=0;
-		if (spos+strlen(mark)>width) spos=width-slen;
+		if (spos+slen>width) spos=width-slen;
 		memcpy( scale+spos, mark, slen );
 		
 		// Position little marker
@@ -280,6 +284,10 @@ int main(int argc, char *argv[])
 				break;
 			case 'w':
 				console_width = atoi(optarg);
+				if (console_width < 1) {
+					fprintf(stderr, "Invalid console width: %s\n", optarg);
+					exit(1);
+				}
 				fprintf(stderr,"Console Width: %d\n", console_width);
 				break;
 			case 'n':
