@@ -266,8 +266,7 @@ int main(int argc, char *argv[])
 	while ((opt = getopt(argc, argv, "s:w:f:r:nhv")) != -1) {
 		switch (opt) {
 			case 's':
-				server_name = (char *) malloc (sizeof (char) * strlen(optarg));
-            			strcpy (server_name, optarg);
+				server_name = optarg;
 				options |= JackServerName;
 				break;
 			case 'r':
