@@ -7,7 +7,6 @@ jack_meter_LDADD = $(JACK_LIBS)
 dist_man_MANS = jack_meter.1
 
 EXTRA_DIST = \
+	autogen.sh \
 	NEWS.md \
-	README.md \
-	TODO \
-	autogen.sh
+	README.md
