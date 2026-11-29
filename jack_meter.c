@@ -26,6 +26,7 @@
 #include <string.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <signal.h>
 
 #include <jack/jack.h>
 #include <getopt.h>
@@ -42,6 +43,8 @@ char *server_name = NULL;
 jack_port_t *input_port = NULL;
 jack_client_t *client = NULL;
 jack_options_t options = JackNoStartServer;
+volatile sig_atomic_t running = 1;
+volatile sig_atomic_t server_shutdown = 0;
 
 
 /* Read and reset the recent peak sample */
@@ -120,7 +123,7 @@ static void cleanup()
 
     fprintf(stderr,"cleanup()\n");
 
-    if (input_port != NULL ) {
+    if (input_port != NULL && !server_shutdown) {
 
         all_ports = jack_port_get_all_connections(client, input_port);
 
@@ -132,6 +135,21 @@ static void cleanup()
     /* Leave the jack graph */
     jack_client_close(client);
 
+}
+
+
+/* Called when the user presses Ctrl-C or the process is terminated */
+static void signal_handler(int sig)
+{
+    running = 0;
+}
+
+
+/* Called by JACK if the server shuts down or disconnects us */
+static void shutdown_callback(void *arg)
+{
+    server_shutdown = 1;
+    running = 0;
 }
 
 
@@ -268,7 +286,6 @@ int main(int argc, char *argv[])
 {
     int console_width = 79;
     jack_status_t status;
-    int running = 1;
     float ref_lev;
     int decibels_mode = 0;
     int rate = 8;
@@ -330,8 +347,16 @@ int main(int argc, char *argv[])
     // Register the cleanup function to be called when program exits
     atexit( cleanup );
 
+    // Stop the main loop when interrupted, so that cleanup() runs
+    signal(SIGINT, signal_handler);
+    signal(SIGTERM, signal_handler);
+    signal(SIGHUP, signal_handler);
+
     // Register the peak signal callback
     jack_set_process_callback(client, process_peak, 0);
+
+    // Stop the main loop if the JACK server shuts down
+    jack_on_shutdown(client, shutdown_callback, 0);
 
 
     if (jack_activate(client)) {
@@ -369,6 +394,16 @@ int main(int argc, char *argv[])
         }
 
         fsleep( 1.0f/rate );
+    }
+
+    // Finish the meter line
+    if (decibels_mode==0) {
+        printf("\n");
+    }
+
+    if (server_shutdown) {
+        fprintf(stderr, "JACK server shut down.\n");
+        return 1;
     }
 
     return 0;
